@@ -1,0 +1,15 @@
+@model NewLearnerVm
+@{
+    ViewData["Title"] = "New learner";
+}
+<div class="row"><div class="col-md-5">
+    <h4 class="mb-3">New learner</h4>
+    <form method="post" asp-action="NewLearner">
+        <div class="mb-3"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" autofocus /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="Username" class="form-label"></label><input asp-for="Username" class="form-control" /><span asp-validation-for="Username" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" /><span asp-validation-for="Password" class="text-danger small"></span>
+            <div class="form-text">The learner can change it after logging in.</div></div>
+        <button class="btn btn-primary">Create account</button>
+        <a class="btn btn-link" asp-action="Learners">Cancel</a>
+    </form>
+</div></div>

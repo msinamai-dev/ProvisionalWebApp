@@ -1,0 +1,74 @@
+@model LearnerSettingsVm
+@{ ViewData["Title"] = "Test settings for " + Model.FullName; }
+
+<h4 class="mb-3">Test settings: @Model.FullName</h4>
+<div class="card" style="max-width:560px"><div class="card-body">
+<form method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="mb-4">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" asp-for="UseDefaultQuestions" id="useQ" />
+            <label class="form-check-label" for="useQ">Use school default (@Model.DefaultQuestions questions)</label>
+        </div>
+        <div id="qBox">
+            <label class="form-label">Questions per test</label>
+            <select asp-for="QuestionsPerTest" class="form-select">
+                <option value="12">12 questions</option>
+                <option value="20">20 questions</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" asp-for="UseDefaultTime" id="useT" />
+            <label class="form-check-label" for="useT">
+                Use school default (@(Model.DefaultSeconds == 0 ? "no time limit" : Model.DefaultSeconds + " min per question"))
+            </label>
+        </div>
+        <div id="tBox">
+            <label class="form-label">Seconds per question (0 = no time limit)</label>
+            <input asp-for="SecondsPerQuestion" type="number" min="0" class="form-control mb-3" />
+
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" asp-for="ReduceTime" id="red" />
+                <label class="form-check-label" for="red">Reduce the time after every test</label>
+            </div>
+            <div id="rBox" class="row g-2">
+                <div class="col">
+                    <label class="form-label small">Reduce by (seconds)</label>
+                    <input asp-for="ReduceBySeconds" type="number" min="1" max="60" class="form-control" />
+                </div>
+                <div class="col">
+                    <label class="form-label small">Until it reaches (seconds)</label>
+                    <input asp-for="TargetSeconds" type="number" min="5" max="600" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn btn-primary">Save</button>
+    <a asp-action="Learners" class="btn btn-link">Cancel</a>
+</form>
+</div></div>
+
+@section Scripts {
+<script>
+    (function () {
+        function bind(boxId, checkId, hideWhenChecked) {
+            var box = document.getElementById(boxId), chk = document.getElementById(checkId);
+            function apply() { box.style.display = (chk.checked === hideWhenChecked) ? 'none' : ''; }
+            chk.addEventListener('change', apply); apply();
+            return apply;
+        }
+        bind('qBox', 'useQ', true);
+        var applyR = bind('rBox', 'red', false);
+        var tApply = bind('tBox', 'useT', true);
+        document.getElementById('useT').addEventListener('change', applyR);
+        applyR();
+    })();
+</script>
+}

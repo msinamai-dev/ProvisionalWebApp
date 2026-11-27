@@ -1,0 +1,29 @@
+@model SettingsVm
+@{ ViewData["Title"] = "Test settings"; }
+
+<h4 class="mb-3">Test settings</h4>
+<div class="card" style="max-width:520px"><div class="card-body">
+<form method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label class="form-label">Questions per test</label>
+        <select asp-for="QuestionsPerTest" class="form-select">
+            <option value="12">12 questions</option>
+            <option value="20">20 questions</option>
+        </select>
+        <div class="form-text">@Model.ActiveQuestions active questions available. Each test uses a random selection.</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">seconds per question (0 = no time limit)</label>
+        <input asp-for="SecondsPerQuestion" type="number" min="0" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Pass mark (%)</label>
+        <input asp-for="PassMarkPercent" type="number" min="1" max="100" class="form-control" />
+    </div>
+    <button class="btn btn-primary">Save</button>
+    <a asp-action="Dashboard" class="btn btn-link">Cancel</a>
+</form>
+</div></div>

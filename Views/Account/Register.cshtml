@@ -1,0 +1,27 @@
+@model RegisterVm
+@{
+    ViewData["Title"] = "Register your driving school";
+}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8 col-lg-5">
+        <div class="text-center mb-4">
+            <div class="display-5 text-primary"><i class="bi bi-building"></i></div>
+            <h3 class="fw-bold mb-0">Register your driving school</h3>
+            <div class="text-muted">You become the instructor. You then create your learners.</div>
+        </div>
+        <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-4">
+            <form method="post" asp-action="Register">
+                <div class="mb-3"><label asp-for="SchoolName" class="form-label"></label><input asp-for="SchoolName" class="form-control" autofocus /><span asp-validation-for="SchoolName" class="text-danger small"></span></div>
+                <hr />
+                <div class="mb-3"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+                <div class="mb-3"><label asp-for="Username" class="form-label"></label><input asp-for="Username" class="form-control" autocomplete="username" /><span asp-validation-for="Username" class="text-danger small"></span></div>
+                <div class="row">
+                    <div class="col-md-6 mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger small"></span></div>
+                    <div class="col-md-6 mb-3"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger small"></span></div>
+                </div>
+                <button class="btn btn-primary w-100">Create my driving school</button>
+            </form>
+        </div></div>
+        <div class="text-center mt-3 small"><a asp-action="Login">Already registered? Log in</a></div>
+    </div>
+</div>

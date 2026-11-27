@@ -1,0 +1,305 @@
+@model List<DrivingLessons.Models.Question>
+@{
+    ViewData["Title"] = "Learner's licence test";
+    var total = Model.Count;
+    int attemptId = ViewBag.AttemptId is int aid ? aid : 0;
+    int remaining = ViewBag.RemainingSeconds is int rs ? rs : -1;          // seconds left on the server clock, -1 = no limit
+    var saved = ViewBag.SavedAnswers as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<style>
+    .exam {
+        --navy: #1f3a5f; --green: #7fcfb2; --lav: #b9c1e4; --salmon: #e9a999; --ink: #1f2937;
+        background: linear-gradient(180deg, #a3abd6 0%, #6a86b8 100%);
+        border-radius: 10px; padding: 28px; min-height: 540px; color: var(--ink);
+        display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start;
+    }
+
+    /* ---------- left: question numbers ---------- */
+    .exam .side { background: #e8ebf7; border-radius: 4px; overflow: hidden; }
+    .exam .side h3 { margin: 0; background: var(--navy); color: #fff; text-align: center; font-size: .85rem; font-weight: 700; padding: 10px; }
+    .exam .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 8px; }
+    .exam .nav-btn { height: 34px; border: 2px solid var(--navy); background: var(--navy); color: #fff; font-size: .78rem; font-weight: 600; border-radius: 2px; cursor: pointer; padding: 0; }
+    .exam .nav-btn.answered { background: var(--green); border-color: var(--green); color: #14352a; }
+    .exam .nav-btn.review { background: var(--salmon); border-color: var(--salmon); color: #5a2a1d; }
+    .exam .nav-btn.current { background: #fff; border-color: var(--navy); color: var(--navy); }
+    .exam .legend h4 { margin: 0; background: var(--navy); color: #fff; text-align: center; font-size: .7rem; padding: 6px; }
+    .exam .legend .items { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 8px; }
+    .exam .legend span { display: block; text-align: center; font-size: .66rem; font-weight: 700; padding: 8px 2px; border: 2px solid transparent; }
+    .exam .legend .l-ans { background: var(--green); color: #14352a; }
+    .exam .legend .l-un { background: var(--navy); color: #fff; }
+    .exam .legend .l-cur { background: #fff; border-color: #cfd4e6; color: var(--navy); }
+    .exam .legend .l-rev { background: var(--salmon); color: #5a2a1d; }
+
+    /* ---------- right: timer, question, buttons ---------- */
+    .exam .main { min-width: 0; }
+    .exam .top { background: #fff; text-align: center; padding: 10px 14px; border-radius: 3px; margin-bottom: 8px; }
+    .exam .timer { font-size: .85rem; color: #374151; }
+    .exam .timer b { font-variant-numeric: tabular-nums; }
+    .exam .timer.low b { color: #dc2626; }
+    .exam .counter { color: #3aa585; font-size: 1.05rem; margin-top: 4px; }
+    .exam .savestate { font-size: .68rem; color: #9ca3af; margin-top: 2px; min-height: 1em; }
+    .exam .savestate.bad { color: #dc2626; }
+
+    .exam .card-q { background: #fff; border-radius: 3px; padding: 14px 16px 16px; }
+    .exam .qlabel { font-size: .62rem; color: #9ca3af; }
+    .exam .qtext { font-size: .98rem; margin: 2px 0 12px; line-height: 1.45; }
+    .exam .qimgbox { text-align: center; margin: 0 0 14px; }
+    .exam .qimg { max-width: 100%; max-height: 240px; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 4px; background: #fff; padding: 4px; }
+    .exam .opts { display: grid; gap: 8px; max-width: 760px; }
+    .exam .opt { display: block; margin: 0; background: var(--lav); padding: 11px 14px; font-size: .88rem; cursor: pointer; border-radius: 2px; transition: background .12s; }
+    .exam .opt:hover { background: #a9b3dd; }
+    .exam .opt.sel { background: var(--green); color: #14352a; }
+    .exam .opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .exam .card-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+    .exam .btn-x { border: 0; padding: 8px 20px; font-size: .78rem; border-radius: 2px; cursor: pointer; background: #cfd4e6; color: #374151; }
+    .exam .btn-x:hover { filter: brightness(.95); }
+    .exam .btn-x.marked { background: var(--salmon); color: #5a2a1d; }
+    .exam .btn-x:disabled { opacity: .45; cursor: default; }
+    .exam .btn-salmon { background: var(--salmon); color: #5a2a1d; }
+    .exam .btn-final { background: #e5e7eb; color: #374151; }
+    .exam .btn-final.ready { background: var(--green); color: #14352a; font-weight: 700; }
+    .exam .actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+    .exam .actions .left { display: flex; gap: 10px; }
+
+    @@media (max-width: 800px) {
+        .exam { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+        .exam .qtext { font-size: .92rem; }
+    }
+</style>
+
+<form method="post" action="@Url.Action("Quiz")" id="examForm" class="exam" autocomplete="off">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="attemptId" value="@attemptId" />
+
+    <!-- left: question numbers and colour key -->
+    <div class="side">
+        <h3>Questions</h3>
+        <div class="grid">
+            @for (var i = 0; i < total; i++)
+            {
+                <button type="button" class="nav-btn" data-go="@i">@(i + 1)</button>
+            }
+        </div>
+        <div class="legend">
+            <h4>Color Descriptions</h4>
+            <div class="items">
+                <span class="l-ans">Answered</span>
+                <span class="l-un">Unanswered</span>
+                <span class="l-cur">Current</span>
+                <span class="l-rev">Review</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- right: timer, question, buttons -->
+    <div class="main">
+        <div class="top">
+            <div class="timer" id="timer">Remaining time: <b id="timeText"></b></div>
+            <div class="counter" id="counter">Question 1 of @total</div>
+            <div class="savestate" id="saveState">Your answers are saved automatically</div>
+        </div>
+
+        <div class="card-q">
+            @for (var i = 0; i < total; i++)
+            {
+                var q = Model[i];
+                var picked = saved.GetValueOrDefault(q.Id);
+                <div class="qpane" data-index="@i" data-qid="@q.Id" hidden>
+                    <div class="qlabel">Question:</div>
+                    <div class="qtext">@q.Text</div>
+
+                    @if (!string.IsNullOrWhiteSpace(q.ImagePath))
+                    {
+                        <div class="qimgbox">
+                            <img class="qimg" src="@q.ImagePath" alt="Picture for question @(i + 1)" loading="lazy" />
+                        </div>
+                    }
+
+                    <div class="opts">
+                        @foreach (var (key, text) in new[] { ("A", q.OptionA), ("B", q.OptionB), ("C", q.OptionC), ("D", q.OptionD) })
+                        {
+                            if (string.IsNullOrWhiteSpace(text)) { continue; }
+                            <label class="opt@(picked == key ? " sel" : "")">
+                                <input type="radio" name="answers[@(q.Id)]" value="@key" checked="@(picked == key)" />
+                                <span>@text</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+            <div class="card-foot">
+                <button type="button" class="btn-x" id="reviewBtn">Review</button>
+            </div>
+        </div>
+
+        <div class="actions">
+            <div class="left">
+                <button type="button" class="btn-x btn-salmon" id="prevBtn">Previous</button>
+                <button type="button" class="btn-x btn-salmon" id="nextBtn">Next</button>
+            </div>
+            <button type="button" class="btn-x btn-final" id="finalBtn">Finalize</button>
+        </div>
+    </div>
+</form>
+
+<script>
+(function () {
+    var form = document.getElementById('examForm');
+    var panes = Array.prototype.slice.call(document.querySelectorAll('.qpane'));
+    var navs = Array.prototype.slice.call(document.querySelectorAll('.nav-btn'));
+    var total = panes.length;
+    var attemptId = @attemptId;
+    var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+    var saveUrl = '@Url.Action("SaveAnswer")';
+    var storeKey = 'exam-' + attemptId;       
+    var review = {};                          
+    var cur = 0;
+    var submitted = false;
+
+    var counter = document.getElementById('counter');
+    var saveState = document.getElementById('saveState');
+    var reviewBtn = document.getElementById('reviewBtn');
+    var prevBtn = document.getElementById('prevBtn');
+    var nextBtn = document.getElementById('nextBtn');
+    var finalBtn = document.getElementById('finalBtn');
+
+
+    try {
+        var stored = JSON.parse(localStorage.getItem(storeKey) || 'null');
+        if (stored) {
+            (stored.review || []).forEach(function (i) { review[i] = true; });
+            if (typeof stored.cur === 'number') cur = Math.max(0, Math.min(total - 1, stored.cur));
+        }
+    } catch (e) { /* storage not available: nothing to restore */ }
+
+    function remember() {
+        try {
+            var marks = [];
+            for (var k in review) if (review[k]) marks.push(parseInt(k, 10));
+            localStorage.setItem(storeKey, JSON.stringify({ review: marks, cur: cur }));
+        } catch (e) { }
+    }
+
+    function isAnswered(i) { return !!panes[i].querySelector('input:checked'); }
+    function countAnswered() { var n = 0; for (var i = 0; i < total; i++) if (isAnswered(i)) n++; return n; }
+    function countReview() { var n = 0; for (var k in review) if (review[k]) n++; return n; }
+
+    function paint() {
+        for (var i = 0; i < total; i++) {
+            navs[i].classList.toggle('answered', isAnswered(i));
+            navs[i].classList.toggle('review', !!review[i]);
+            navs[i].classList.toggle('current', i === cur);
+        }
+        reviewBtn.classList.toggle('marked', !!review[cur]);
+        reviewBtn.textContent = review[cur] ? 'Marked for review' : 'Review';
+        finalBtn.classList.toggle('ready', countAnswered() === total);
+        prevBtn.disabled = cur === 0;
+        nextBtn.disabled = cur === total - 1;
+    }
+
+    function show(i) {
+        cur = Math.max(0, Math.min(total - 1, i));
+        panes.forEach(function (p, k) { p.hidden = k !== cur; });
+        counter.textContent = 'Question ' + (cur + 1) + ' of ' + total;
+        paint();
+        remember();
+    }
+
+    
+    function setSaveState(text, bad) {
+        saveState.textContent = text;
+        saveState.classList.toggle('bad', !!bad);
+    }
+
+    function saveAnswer(qid, option) {
+        setSaveState('Saving...', false);
+        fetch(saveUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                __RequestVerificationToken: token,
+                attemptId: attemptId,
+                questionId: qid,
+                option: option
+            })
+        }).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+          .then(function (d) {
+              if (d.ok) { setSaveState('Saved', false); }
+              else if (d.expired || d.finished) { submitNow(); }
+          })
+          .catch(function () { setSaveState('Could not save. Check your connection, your answers will be sent when you finalize.', true); });
+    }
+
+    panes.forEach(function (pane) {
+        pane.querySelectorAll('.opt').forEach(function (l) {
+            if (l.querySelector('input').checked) l.classList.add('sel');
+        });
+        pane.addEventListener('change', function (e) {
+            if (e.target.type !== 'radio') return;
+            pane.querySelectorAll('.opt').forEach(function (l) { l.classList.remove('sel'); });
+            e.target.closest('.opt').classList.add('sel');
+            paint();
+            saveAnswer(pane.dataset.qid, e.target.value);
+        });
+    });
+
+    navs.forEach(function (b) { b.addEventListener('click', function () { show(parseInt(b.dataset.go, 10)); }); });
+    prevBtn.addEventListener('click', function () { show(cur - 1); });
+    nextBtn.addEventListener('click', function () { show(cur + 1); });
+    reviewBtn.addEventListener('click', function () { review[cur] = !review[cur]; paint(); remember(); });
+
+   
+    document.addEventListener('keydown', function (e) {
+        if (submitted) return;
+        if (e.key === 'ArrowRight') { show(cur + 1); }
+        else if (e.key === 'ArrowLeft') { show(cur - 1); }
+        else if (/^[a-dA-D]$/.test(e.key)) {
+            var r = panes[cur].querySelector('input[value="' + e.key.toUpperCase() + '"]');
+            if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+        }
+    });
+
+  
+    function submitNow() {
+        if (submitted) return;
+        submitted = true;
+        try { localStorage.removeItem(storeKey); } catch (e) { }
+        form.submit();
+    }
+
+    finalBtn.addEventListener('click', function () {
+        var un = total - countAnswered(), rv = countReview();
+        var msg = 'Finalize the test?';
+        if (un > 0 || rv > 0) {
+            msg = 'You have ' + un + ' unanswered question' + (un === 1 ? '' : 's') +
+                  ' and ' + rv + ' marked for review.\n\nFinalize anyway?';
+        }
+        if (confirm(msg)) submitNow();
+    });
+
+   
+    var remaining = @remaining;
+    var timeText = document.getElementById('timeText');
+    var timerBox = document.getElementById('timer');
+
+    if (remaining >= 0) {
+        var endAt = Date.now() + remaining * 1000;
+        var timer;
+        var tick = function () {
+            var s = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+            var m = Math.floor(s / 60), sec = s % 60;
+            timeText.textContent = m > 0 ? (m + ' min ' + sec + ' sec') : (sec + ' sec');
+            timerBox.classList.toggle('low', s <= 60);
+            if (s <= 0) { clearInterval(timer); submitNow(); }
+        };
+        timer = setInterval(tick, 250);
+        tick();
+    } else {
+        timeText.textContent = 'No time limit';
+    }
+
+    show(cur);
+})();
+</script>

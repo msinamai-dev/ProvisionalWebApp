@@ -1,0 +1,25 @@
+@{
+    ViewData["Title"] = "Log in";
+}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-4">
+        <div class="text-center mb-4">
+            <div class="display-5 text-primary"><i class="bi bi-car-front-fill"></i></div>
+            <h3 class="fw-bold mb-0">Driving School Portal</h3>
+            <div class="text-muted">Log in to continue</div>
+        </div>
+        <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-4">
+            @if (ViewBag.Error != null) { <div class="alert alert-danger py-2">@ViewBag.Error</div> }
+            <form method="post" asp-action="Login">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <div class="mb-3"><label class="form-label">Username</label><input name="username" class="form-control" autofocus autocomplete="username" /></div>
+                <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control" autocomplete="current-password" /></div>
+                <button class="btn btn-primary w-100">Log in</button>
+            </form>
+        </div></div>
+        <div class="text-center mt-3 small">
+            <div class="text-muted">Learners: your instructor creates your account.</div>
+            <div class="mt-2">Instructor? <a asp-action="Register">Register your driving school</a></div>
+        </div>
+    </div>
+</div>

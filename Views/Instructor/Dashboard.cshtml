@@ -1,0 +1,217 @@
+@model DashboardVm
+@Model.TimeLimitSeconds
+@{
+    ViewData["Title"] = "Dashboard";
+    string Badge(double? p) => p == null ? "bg-secondary" : p >= Model.PassMark ? "bg-success" : "bg-danger";
+}
+
+<div class="p-4 p-md-5 mb-4 rounded-4 text-white shadow-sm" style="background:linear-gradient(135deg,#1e3a8a 0%,#0284c7 100%)">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="text-uppercase small opacity-75 fw-semibold" style="letter-spacing:.08em">Driving school</div>
+            <h1 class="fw-bold mb-1">@Model.SchoolName</h1>
+            <div class="opacity-75">Welcome back, @Model.UserName</div>
+            <div class="opacity-75 small mt-1">Default test: @Model.QuestionsPerTest questions &middot; @(Model.SecondsPerQuestion == 0 ? "no time limit" : TimeText.Format(Model.SecondsPerQuestion) + " per question") &middot; pass mark @Model.PassMark%</div>
+            <div class="mt-2 small"><span class="badge text-bg-light bg-opacity-25 fw-normal">@Model.QuestionsPerTest questions</span>
+                <span class="badge text-bg-light bg-opacity-25 fw-normal">@(Model.TimeLimitSeconds > 0 ? TimeText.Format(Model.TimeLimitSeconds) : "no time limit")</span>
+                <span class="badge text-bg-light bg-opacity-25 fw-normal">pass mark @Model.PassMark%</span>
+                <a asp-action="Settings" class="text-white ms-1">Change</a></div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-light" asp-action="NewLearner"><i class="bi bi-person-plus me-1"></i>New learner</a>
+            <a class="btn btn-outline-light" asp-action="EditQuestion"><i class="bi bi-plus-circle me-1"></i>New question</a>
+            <a class="btn btn-outline-light" asp-action="Settings"><i class="bi bi-gear me-1"></i>Test settings</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm rounded-4 h-100 stat"><div class="card-body d-flex align-items-center gap-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width:48px;height:48px"><i class="bi bi-people fs-4"></i></div>
+        <div><div class="text-muted small">Active learners</div><div class="v">@Model.LearnerCount</div></div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm rounded-4 h-100 stat"><div class="card-body d-flex align-items-center gap-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center bg-info-subtle text-info-emphasis" style="width:48px;height:48px"><i class="bi bi-journal-check fs-4"></i></div>
+        <div><div class="text-muted small">Tests taken</div><div class="v">@Model.AttemptCount</div></div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm rounded-4 h-100 stat"><div class="card-body d-flex align-items-center gap-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning-subtle text-warning-emphasis" style="width:48px;height:48px"><i class="bi bi-bar-chart-line fs-4"></i></div>
+        <div><div class="text-muted small">Average score</div><div class="v">@Model.AveragePercent.ToString("0")%</div></div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm rounded-4 h-100 stat"><div class="card-body d-flex align-items-center gap-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center bg-success-subtle text-success" style="width:48px;height:48px"><i class="bi bi-trophy fs-4"></i></div>
+        <div><div class="text-muted small">Pass rate (@Model.PassMark%+)</div><div class="v">@Model.PassRate.ToString("0")%</div></div>
+    </div></div></div>
+</div>
+
+@if (Model.AttemptCount == 0)
+{
+    <div class="card border-0 shadow-sm rounded-4 mb-4"><div class="card-body text-center py-5">
+        <i class="bi bi-graph-up display-4 text-muted"></i>
+        <h5 class="mt-3">Your charts appear here</h5>
+        <p class="text-muted mb-0">@Model.ActiveQuestions active @(Model.ActiveQuestions == 1 ? "question" : "questions") and @Model.LearnerCount @(Model.LearnerCount == 1 ? "learner" : "learners") so far. Charts fill in once learners take tests.</p>
+    </div></div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
+                <h6 class="fw-semibold">Progress over the last 8 weeks</h6>
+                <div style="position:relative;height:290px"><canvas id="chWeek"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
+                <h6 class="fw-semibold">Pass or not yet</h6>
+                <div style="position:relative;height:290px"><canvas id="chPass"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
+                <h6 class="fw-semibold">Average score by learner</h6>
+                <div style="position:relative;height:290px"><canvas id="chLearners"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body">
+                <h6 class="fw-semibold">Strong and weak topics <span class="text-muted fw-normal small">(% answered correctly)</span></h6>
+                <div style="position:relative;height:290px"><canvas id="chTopics"></canvas></div>
+            </div></div>
+        </div>
+    </div>
+}
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between">
+        <h6 class="fw-semibold mb-0">Learners</h6>
+        <a asp-action="Learners" class="small">Manage</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light"><tr><th>Name</th><th class="text-end">Tests</th><th class="text-end">Last</th><th class="text-end">Best</th><th style="width:22%">Average</th><th>Last test</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var l in Model.Learners)
+            {
+                <tr class="@(l.IsActive ? "" : "text-muted")">
+                    <td>@l.FullName <span class="text-muted small">@l.Username</span>@if (!l.IsActive) { <span class="badge bg-secondary ms-1">off</span> }</td>
+                    <td class="text-end">@l.Attempts</td>
+                    <td class="text-end">@if (l.Last != null) { <span class="badge @Badge(l.Last)">@l.Last.Value.ToString("0")%</span> } else { <span>-</span> }</td>
+                    <td class="text-end">@(l.Best?.ToString("0") ?? "-")@(l.Best != null ? "%" : "")</td>
+                    <td>
+                        @if (l.Average != null)
+                        {
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height:7px"><div class="progress-bar @(l.Average >= Model.PassMark ? "bg-success" : "bg-warning")" style="width:@((l.Average ?? 0).ToString("0"))%"></div></div>
+                                <span class="small">@l.Average.Value.ToString("0")%</span>
+                            </div>
+                        }
+                        else { <span class="text-muted">-</span> }
+                    </td>
+                    <td>@(l.LastAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "never")</td>
+                    <td class="text-end"><a asp-action="LearnerResults" asp-route-id="@l.Id">Results</a></td>
+                </tr>
+            }
+            @if (Model.Learners.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No learners yet. <a asp-action="NewLearner">Add the first one</a>.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-3"><h6 class="fw-semibold mb-0">Latest tests</h6></div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <tbody>
+                    @foreach (var a in Model.Recent)
+                    {
+                        <tr>
+                            <td>@a.Learner</td>
+                            <td class="text-muted small">@a.At.ToLocalTime().ToString("dd MMM HH:mm")</td>
+                            <td class="text-end">@a.Score/@a.Total</td>
+                            <td class="text-end"><span class="badge @Badge(a.Percent)">@a.Percent.ToString("0")%</span></td>
+                            <td class="text-end"><a asp-action="AttemptDetail" asp-route-id="@a.Id">View</a></td>
+                        </tr>
+                    }
+                    @if (Model.Recent.Count == 0) { <tr><td class="text-center text-muted py-3">No tests taken yet.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-3"><h6 class="fw-semibold mb-0">Questions learners get wrong most</h6></div>
+            <ul class="list-group list-group-flush">
+                @foreach (var q in Model.Hardest)
+                {
+                    <li class="list-group-item d-flex justify-content-between gap-2">
+                        <a asp-action="EditQuestion" asp-route-id="@q.Id" class="text-decoration-none text-body">@q.Text</a>
+                        <span class="text-nowrap text-danger">@q.CorrectPercent.ToString("0")% right</span>
+                    </li>
+                }
+                @if (Model.Hardest.Count == 0) { <li class="list-group-item text-muted">Shows up after a question has been answered 3 times.</li> }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+@if (Model.AttemptCount > 0)
+{
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        const c = @Json.Serialize(Model.Charts);
+        const passMark = @Model.PassMark;
+        const green = '#16a34a', amber = '#f59e0b', blue = '#1d4ed8', sky = 'rgba(14,165,233,.35)';
+        const colorFor = v => v >= passMark ? green : amber;
+        Chart.defaults.font.family = 'system-ui, sans-serif';
+
+        new Chart(document.getElementById('chWeek'), {
+            data: {
+                labels: c.weekLabels,
+                datasets: [
+                    { type: 'bar', label: 'Tests taken', data: c.weekTests, backgroundColor: sky, borderRadius: 6, yAxisID: 'y1' },
+                    { type: 'line', label: 'Average score %', data: c.weekAvg, borderColor: blue, backgroundColor: blue, tension: .35, spanGaps: true, pointRadius: 4, yAxisID: 'y' }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: {
+                    y: { min: 0, max: 100, title: { display: true, text: 'Score %' } },
+                    y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: 'Tests' } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('chPass'), {
+            type: 'doughnut',
+            data: { labels: ['Passed', 'Not yet'], datasets: [{ data: [c.passCount, c.failCount], backgroundColor: [green, '#ef4444'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        new Chart(document.getElementById('chLearners'), {
+            type: 'bar',
+            data: { labels: c.learnerNames, datasets: [{ label: 'Average %', data: c.learnerAvg, backgroundColor: c.learnerAvg.map(colorFor), borderRadius: 6 }] },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { min: 0, max: 100 } }
+            }
+        });
+
+        new Chart(document.getElementById('chTopics'), {
+            type: 'bar',
+            data: { labels: c.categoryNames, datasets: [{ label: '% correct', data: c.categoryPercent, backgroundColor: c.categoryPercent.map(colorFor), borderRadius: 6 }] },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { min: 0, max: 100 } }
+            }
+        });
+    </script>
+}
+}

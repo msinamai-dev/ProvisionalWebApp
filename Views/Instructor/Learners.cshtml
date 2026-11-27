@@ -1,0 +1,42 @@
+@model List<LearnerRow>
+@{
+    ViewData["Title"] = "Learners";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Learners</h4>
+    <a class="btn btn-primary btn-sm" asp-action="NewLearner">+ New learner</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead class="table-light"><tr><th>Name</th><th>Username</th><th class="text-end">Tests</th><th>Test setup</th><th>Status</th><th>New password</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var l in Model)
+            {
+                <tr>
+                    <td><a asp-action="LearnerResults" asp-route-id="@l.Id">@l.FullName</a></td>
+                    <td>@l.Username</td>
+                    <td class="text-end">@l.Attempts</td>
+                    <td class="small">@l.Setup <a asp-action="LearnerSettings" asp-route-id="@l.Id" class="ms-1">Change</a></td>
+                    <td>@if (l.IsActive) { <span class="badge bg-success">Active</span> } else { <span class="badge bg-secondary">Off</span> }</td>
+                    <td>
+                        <form asp-action="ResetPassword" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="id" value="@l.Id" />
+                            <input name="newPassword" class="form-control form-control-sm" style="width:150px" placeholder="min 6 characters" />
+                            <button class="btn btn-sm btn-outline-secondary">Set</button>
+                        </form>
+                    </td>
+                    <td class="text-end">
+                        <form asp-action="ToggleLearner" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@l.Id" />
+                            <button class="btn btn-sm @(l.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(l.IsActive ? "Turn off" : "Turn on")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">No learners yet.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

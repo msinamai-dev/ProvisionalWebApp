@@ -1,0 +1,34 @@
+@model List<Question>
+@{
+    ViewData["Title"] = "Questions";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Questions <span class="text-muted fs-6">(@(Model.Count(q => q.IsActive)) active)</span></h4>
+    <a class="btn btn-primary btn-sm" asp-action="EditQuestion">+ New question</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead class="table-light"><tr><th>Question</th><th>Category</th><th>Answer</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var q in Model)
+            {
+                <tr class="@(q.IsActive ? "" : "text-muted")">
+                    <td>@q.Text@if (!q.IsActive) { <span class="badge bg-secondary ms-1">archived</span> }</td>
+                    <td>@q.Category</td>
+                    <td>@q.CorrectOption</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="EditQuestion" asp-route-id="@q.Id">Edit</a>
+                        <form asp-action="ToggleQuestion" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@q.Id" />
+                            <button class="btn btn-sm btn-outline-secondary">@(q.IsActive ? "Archive" : "Restore")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-4">No questions yet.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
